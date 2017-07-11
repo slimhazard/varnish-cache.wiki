@@ -26,6 +26,16 @@ TCP pools are now identified by either a pair of IP addresses (as before) or a U
 
 * Previously, if ``.hosthdr`` is not set in a backend defintion, we set it to the value of ``.host``. But how do we set the Host header if there is no ``.host``, but rather a ``.path``? In this implementation, ``.hosthdr`` gets set to ``localhost`` in this case.
 
+* This implementation currently does not check if the path begins with ``/``. I believe there would be an assertion failure otherwise (haven't tested it). Some of the options are:
+
+  * Always require ``/`` at the start of the path, hence always require an absolute path.
+
+  * Allow paths not starting with ``/``, and the path will located in wherever the CWD is for the child process.
+
+  * Add the param ``uds_path`` discussed in VIP17, and search for the socket in that path.
+
+* VCC could do some stricter checking: Ensure that the path exists, stat it, and ensure that it's a socket. A UDS MUST exist prior attempting ``connect(2)``, otherwise the connect fails. So VCC could do more to ensure that there is indeed something to connect to (a bit like resolving host names and failing the compile if the resolve fails). Currently, if the UDS does not exist or is not a socket, the VCL loads, but every fetch results in ``no backend connection``.
+
 * I haven't done anything yet about the contents of ``BackendOpen`` and ``BackendStart`` in the log when the backend is UDS. Both of these get their contents from ``VTCP_*name``, which are not conceived with UDSen in mind (they expect appropriately sized buffers for an IP address and port), and the result isn't right:
 ```
 -   BackendOpen    25 boot.u localhost /var/run/nginx. localhost 
