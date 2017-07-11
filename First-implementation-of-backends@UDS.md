@@ -41,7 +41,7 @@ TCP pools are now identified by either a pair of IP addresses (as before) or a U
 -   BackendOpen    25 boot.u localhost /var/run/nginx. localhost 
 -   BackendStart   localhost /var/run/nginx.
 ```
-The UDS path was actually ``/var/run/nginx.sock``, but it got truncated to the length of an IP address.
+The UDS path was actually ``/var/run/nginx.sock``, but it got truncated to the length of a port number buffer.
 
 The omnipresence of ``VTCP_*name`` makes for a messy problem in the code. ``git grep -e 'VTCP[a-zA-Z_]*name'`` tells me that there are 34 matches in the repo. Mostly they're needed for some kind of output: SHM log, CLI, varnishtest log and macros and ``VRT_IP_string``. Also for the PROXY protocol line. Doing something like ``if (it's UDS) do_this; else do_that;`` in all of these places would be a mess, we'll need a newly conceived solution.
 
