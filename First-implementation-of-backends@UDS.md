@@ -44,3 +44,9 @@ TCP pools are now identified by either a pair of IP addresses (as before) or a U
 The UDS path was actually ``/var/run/nginx.sock``, but it got truncated to the length of an IP address.
 
 The omnipresence of ``VTCP_*name`` makes for a messy problem in the code. ``git grep -e 'VTCP[a-zA-Z_]*name'`` tells me that there are 34 matches in the repo. Mostly they're needed for some kind of output: SHM log, CLI, varnishtest log and macros and ``VRT_IP_string``. Also for the PROXY protocol line. Doing something like ``if (it's UDS) do_this; else do_that;`` in all of these places would be a mess, we'll need a newly conceived solution.
+
+**Update**: It gets better. If a UDS is _bound_ (for listening), then ``getsockname`` (called by ``VTCP_myname``) returns the path, but the address returned from ``getpeername`` (called by ``VTCP_hisname``) is unnamed, i.e. the ``sun_path`` field in ``sockaddr_un`` contains garbage. If the UDS is _connected_ (as in to a backend), then ``getpeername`` returns the path, but the address returned from ``getsockname`` is unnamed.
+
+This means for ``BackendOpen`` for example, which currently uses both ``VTCP_myname`` and ``VTCP_hisname`` to emit both the local and peer addresses, can only use ``VTCP_hisname`` when connected to a backend via UDS.
+
+At this point, I don't see any alternative to grimly going through all of the 30-odd uses of ``VTCP_*name`` and deciding on a case-by-case what to do when the socket is UDS.
