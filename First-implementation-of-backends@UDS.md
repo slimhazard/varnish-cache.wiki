@@ -47,6 +47,8 @@ The omnipresence of ``VTCP_*name`` makes for a messy problem in the code. ``git 
 
 **Update**: It gets better. If a UDS is _bound_ (for listening), then ``getsockname`` (called by ``VTCP_myname``) returns the path, but the address returned from ``getpeername`` (called by ``VTCP_hisname``) is unnamed, i.e. the ``sun_path`` field in ``sockaddr_un`` contains garbage. If the UDS is _connected_ (as in to a backend), then ``getpeername`` returns the path, but the address returned from ``getsockname`` is unnamed.
 
-This means for ``BackendOpen`` for example, which currently uses both ``VTCP_myname`` and ``VTCP_hisname`` to emit both the local and peer addresses, can only use ``VTCP_hisname`` when connected to a backend via UDS.
+This means that for ``BackendOpen`` for example, for which both ``VTCP_myname`` and ``VTCP_hisname`` are currently called to emit both the local and peer addresses, only ``VTCP_hisname`` can be used when connected to a backend via UDS.
+
+That in turn means that VSL output formats will have to change incompatibly. Since the September release is meant to be a major release, we can do that, but we'll be having different output formats for some tags depending on whether a UDS or IP socket is in use. Which may complicate some things for varnishncsa.
 
 At this point, I don't see any alternative to grimly going through all of the 30-odd uses of ``VTCP_*name`` and deciding on a case-by-case what to do when the socket is UDS.
